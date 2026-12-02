@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09090b">
+  <title>Fahrschul-Fahrtenbuch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #09090b;
+      --bg-card: #121216;
+      --bg-elevated: #191920;
+      --bg-subtle: #23232c;
+      --silver: #e4e4e7;
+      --silver-bright: #fafafa;
+      --silver-muted: #a1a1aa;
+      --line: #27272f;
+      --line-strong: #3f3f4d;
+      --crimson: #e11d48;
+      --crimson-bright: #ff2a55;
+      --crimson-dark: #9f1239;
+      --crimson-glow: rgba(225, 29, 72, 0.26);
+      --crimson-soft: rgba(225, 29, 72, 0.14);
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --ok-text: #6ee7b7;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --warn-text: #fcd34d;
+      --info-soft: rgba(56, 189, 248, 0.15);
+      --info-text: #7dd3fc;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { overflow-x: hidden; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      color: var(--silver);
+      background:
+        linear-gradient(180deg, rgba(225, 29, 72, 0.08) 0%, transparent 28%),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: #fda4af; text-underline-offset: 3px; }
+    a:hover { color: #ffe4e6; }
+
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 9px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--silver-bright);
+      resize: vertical;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--crimson-bright);
+      box-shadow: 0 0 0 3px var(--crimson-glow);
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--silver-bright);
+    }
+
+    label { color: var(--silver); font-size: 0.83rem; font-weight: 650; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+    .toast-region {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(540px, calc(100vw - 28px));
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-strong);
+      border-left: 4px solid var(--silver);
+      background: var(--bg-elevated);
+      color: var(--silver-bright);
+      box-shadow: var(--shadow);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .toast.success { border-left-color: #10b981; background: #0f241c; color: #d1fae5; }
+    .toast.error { border-left-color: var(--crimson-bright); background: #280e15; color: #ffe4e6; }
+    .toast-close { border: 0; background: transparent; color: inherit; font-size: 1.2rem; }
+
+    .page {
+      width: min(1360px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0 72px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      border: 1px solid var(--line-strong);
+      border-left: 4px solid var(--crimson-bright);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(125deg, #15151a 0%, #101014 60%, #1c0c12 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .eyebrow {
+      margin: 0 0 2px;
+      color: #fda4af;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      color: var(--silver-bright);
+    }
+
+    .intro { margin: 4px 0 0; color: var(--silver-muted); font-size: 0.9rem; }
+
+    .header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .storage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--silver);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .storage-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+
+    .storage-dot.connected { background: #10b981; }
+    .storage-dot.cloud { background: var(--crimson-bright); }
+
+    .alert-banner {
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: var(--warn-soft);
+      color: var(--warn-text);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .alert-banner.ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: var(--ok-soft);
+      color: var(--ok-text);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab-button {
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--silver-muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .tab-button[aria-selected="true"] {
+      border-color: rgba(255, 42, 85, 0.55);
+      background: var(--crimson-soft);
+      color: #fecdd3;
+    }
+
+    .panel, .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      box-shadow: var(--shadow);
+    }
+
+    .panel { padding: 20px 22px; margin-bottom: 20px; }
+    .panel-heading { margin-bottom: 16px; }
+    h2 { margin: 0; font-size: 1.12rem; font-weight: 800; color: var(--silver-bright); }
+    .panel-description, .table-note { margin: 4px 0 0; color: var(--silver-muted); font-size: 0.86rem; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .card { padding: 16px 18px; }
+    .card-label { margin: 0; color: var(--silver-muted); font-size: 0.8rem; font-weight: 600; }
+    .card-value {
+      margin: 8px 0 0;
+      font-size: clamp(1.3rem, 2.8vw, 1.7rem);
+      font-weight: 850;
+      color: var(--silver-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .form-grid .span-2 { grid-column: span 2; }
+    .form-grid .span-full { grid-column: 1 / -1; }
+
+    .form-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .button-primary {
+      background: linear-gradient(180deg, var(--crimson-bright), var(--crimson-dark));
+      color: #fff;
+    }
+
+    .button-secondary {
+      border-color: var(--line-strong);
+      background: var(--bg-elevated);
+      color: var(--silver-bright);
+    }
+
+    .button-danger {
+      min-height: 34px;
+      padding: 5px 10px;
+      border-color: rgba(255, 42, 85, 0.45);
+      background: rgba(225, 29, 72, 0.15);
+      color: #fda4af;
+      font-size: 0.8rem;
+    }
+
+    .button-sm { min-height: 34px; padding: 5px 11px; font-size: 0.82rem; }
+    .action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th {
+      padding: 0 12px 10px;
+      color: var(--silver-muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    td { padding: 11px 12px; border-top: 1px solid var(--line); font-size: 0.88rem; }
+    td:last-child, th:last-child { text-align: right; }
+
+    .empty { padding: 24px 12px; text-align: center; color: var(--silver-muted); }
+    .hidden { display: none !important; }
+    .backup-import-input { display: none; }
+
+    @media (max-width: 860px) {
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid .span-2, .form-grid .span-full { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <main class="page">
+    <header>
+      <div>
+        <p class="eyebrow">Direkter Google-Drive-Login (OAuth 2.0)</p>
+        <h1>Fahrschul-Fahrtenbuch</h1>
+        <p class="intro">Speichert deine Daten als <code>fahrschul_fahrtenbuch_daten.json</code> direkt im Google Drive des angemeldeten Kontos.</p>
+      </div>
+
+      <div class="header-meta">
+        <button class="button button-primary button-sm" id="drive-login-btn" type="button">Mit Google Drive verbinden</button>
+        <button class="button button-secondary button-sm hidden" id="drive-sync-btn" type="button">Jetzt in Drive speichern</button>
+        <button class="button button-secondary button-sm hidden" id="drive-logout-btn" type="button">Trennen</button>
+        <button class="button button-secondary button-sm" id="header-pdf-btn" type="button">PDF Export</button>
+        <div class="storage-pill">
+          <span class="storage-dot" id="storage-dot"></span>
+          <span id="storage-status-text">Nicht mit Google Drive verbunden</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="alert-banner" id="status-banner" role="status">
+      Tipp: Klicke auf „Mit Google Drive verbinden“, wähle dein Google-Konto aus und erlaube den Zugriff auf die eigene App-Datei im Google Drive. Ohne Login wird zunächst lokal im Browser zwischengespeichert.
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-button" id="tab-timesheet" type="button" role="tab" aria-selected="true" aria-controls="timesheet-tab">Fahrtenbuch</button>
+      <button class="tab-button" id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="settings-tab">Klasse &amp; Kosten</button>
+      <button class="tab-button" id="tab-backup" type="button" role="tab" aria-selected="false" aria-controls="backup-tab">Sicherung &amp; Cloud</button>
+    </div>
+
+    <div class="tab-panel" id="timesheet-tab" role="tabpanel" aria-labelledby="tab-timesheet">
+      <section class="summary">
+        <article class="card">
+          <p class="card-label">Bisher ausgegeben</p>
+          <p class="card-value" id="total-spent">0,00&nbsp;€</p>
+        </article>
+        <article class="card">
+          <p class="card-label">Theorie-Doppelstunden (90 Min.)</p>
+          <p class="card-value" id="theory-count">0 / 14</p>
+        </article>
+        <article class="card">
+          <p class="card-label">Praktische Einheiten (45 Min.)</p>
+          <p class="card-value" id="practical-count">0</p>
+        </article>
+        <article class="card">
+          <p class="card-label">Sonderfahrten (45 Min.)</p>
+          <p class="card-value" id="special-count">0</p>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Fahrstunde eintragen</h2>
+          <p class="panel-description">Datum im Format TT.MM.JJJJ eintragen. Termine in der Zukunft werden automatisch als „Geplant“ vorgemerkt.</p>
+        </div>
+        <form id="lesson-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="lesson-date">Datum (TT.MM.JJJJ)</label>
+              <input id="lesson-date" type="text" inputmode="numeric" placeholder="TT.MM.JJJJ" required>
+            </div>
+            <div class="field">
+              <label for="lesson-time">Startzeit (HH:MM)</label>
+              <input id="lesson-time" type="text" placeholder="09:30" maxlength="5">
+            </div>
+            <div class="field">
+              <label for="lesson-type">Fahrstunde</label>
+              <select id="lesson-type">
+                <option value="theory">Theorie</option>
+                <option value="practical">Praktisch</option>
+                <option value="highway">Sonderfahrt — Autobahn</option>
+                <option value="overland">Sonderfahrt — Überland</option>
+                <option value="night">Sonderfahrt — Nacht</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="lesson-duration">Dauer</label>
+              <select id="lesson-duration">
+                <option value="45">45 Minuten</option>
+                <option value="90" selected>90 Minuten</option>
+                <option value="180">180 Minuten</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="lesson-location">Ort (optional)</label>
+              <input id="lesson-location" type="text" placeholder="z. B. Fahrschule / Innenstadt">
+            </div>
+            <div class="field">
+              <label for="lesson-vehicle">Fahrzeug (optional)</label>
+              <input id="lesson-vehicle" type="text" placeholder="z. B. VW Golf">
+            </div>
+            <div class="field span-2">
+              <label for="lesson-notes">Notizen / Thema (optional)</label>
+              <input id="lesson-notes" type="text" placeholder="z. B. Grundstoff 1 oder Einparken">
+            </div>
+          </div>
+          <div class="form-footer">
+            <span class="table-note" id="lesson-price-preview"></span>
+            <button class="button button-primary" type="submit">Fahrstunde speichern</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Einträge</h2>
+          <p class="panel-description">Alle erfassten Theorie-, Praxis- und Sonderfahrten.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Art &amp; Details</th>
+                <th>Dauer</th>
+                <th>Status</th>
+                <th>Kosten</th>
+                <th>Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="lesson-list"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="tab-panel" id="settings-tab" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Klasse &amp; Stundensätze</h2>
+          <p class="panel-description">Wird zusammen mit deinen Einträgen in deinem Google Drive gespeichert.</p>
+        </div>
+        <form id="settings-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="training-class">Aktuelle Klasse</label>
+              <select id="training-class">
+                <option value="B">B — Pkw</option>
+                <option value="A">A — Krafträder</option>
+                <option value="A2">A2 — Krafträder bis 35 kW</option>
+                <option value="A1">A1 — Leichtkrafträder bis 125 cm³</option>
+                <option value="AM">AM — Kleinkrafträder</option>
+                <option value="BE">BE — Pkw mit Anhänger</option>
+                <option value="C">C — Lkw</option>
+                <option value="CE">CE — Lkw mit Anhänger</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="base-fee">Grundkosten (€)</label>
+              <input id="base-fee" type="number" min="0" step="0.01" value="0.00">
+            </div>
+            <div class="field">
+              <label for="practical-price">Normale Fahrstunde / 45 Min. (€)</label>
+              <input id="practical-price" type="number" min="0" step="0.01" value="65.00">
+            </div>
+            <div class="field">
+              <label for="special-price">Sonderfahrt / 45 Min. (€)</label>
+              <input id="special-price" type="number" min="0" step="0.01" value="75.00">
+            </div>
+          </div>
+          <div class="form-footer">
+            <span class="table-note">Änderungen werden automatisch gesichert.</span>
+            <button class="button button-primary" type="submit">Einstellungen speichern</button>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="backup-tab" role="tabpanel" aria-labelledby="tab-backup" hidden>
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Google-Drive-Datei &amp; Backup</h2>
+          <p class="panel-description">Verwaltet <code>fahrschul_fahrtenbuch_daten.json</code> in deinem Google Drive sowie JSON- und PDF-Exporte.</p>
+        </div>
+        <div class="action-buttons">
+          <button class="button button-secondary" id="export-json-btn" type="button">JSON herunterladen</button>
+          <button class="button button-secondary" id="import-json-btn" type="button">JSON importieren</button>
+          <button class="button button-danger" id="reset-btn" type="button">Lokale Daten leeren</button>
+          <input class="backup-import-input" id="backup-file-input" type="file" accept="application/json,.json">
+        </div>
+        <p class="table-note" id="drive-file-info" style="margin-top: 12px;">Noch keine Drive-Datei verknüpft.</p>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // HIER DEINE EIGENE GOOGLE OAUTH 2.0 CLIENT-ID EINTRAGEN:
+      // Beispiel: "1234567890-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com"
+      // =========================================================================
+      const GOOGLE_CLIENT_ID = "578580627964-pqnb1ji4hckfm2ume1gugma26vcgg5tu.apps.googleusercontent.com;
+      const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+      const DRIVE_FILE_NAME = "fahrschul_fahrtenbuch_daten.json";
+      const LOCAL_CACHE_KEY = "fahrschul_fahrtenbuch_cache_v1";
+
+      let accessToken = "";
+      let tokenExpiresAt = 0;
+      let driveFileId = "";
+      let userEmail = "";
+      let tokenClient = null;
+      let saveTimer = null;
+
+      function createDefaultState() {
+        return {
+          entries: [],
+          scheckData: { nextNumber: 1, checks: [] },
+          learningAppPurchases: [],
+          examAttempts: [],
+          licenses: [],
+          completedTrainings: [],
+          helpers: { docChecks: {}, maneuverChecks: {}, errorLogs: [] },
+          settings: {
+            baseFeeCents: 0,
+            practicalPriceCents: 6500,
+            specialPriceCents: 7500,
+            budgetTargetCents: 0,
+            currentClass: "B",
+            currentKeyCodes: [],
+            classKeyCodes: {},
+            universalKeyCodes: []
+          }
+        };
+      }
+
+      let state = createDefaultState();
+      let savedProfiles = {};
+
+      function showToast(message, tone = "info") {
+        const region = document.getElementById("toast-region");
+        const el = document.createElement("div");
+        el.className = `toast ${tone}`;
+        el.innerHTML = `<span>${message}</span><button type="button" class="toast-close" aria-label="Schließen">×</button>`;
+        el.querySelector(".toast-close").addEventListener("click", () => el.remove());
+        region.append(el);
+        window.setTimeout(() => { if (el.isConnected) el.remove(); }, 4500);
+      }
+
+      function todayLocal() {
+        const now = new Date();
+        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      }
+
+      function toGermanDate(iso) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+        return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
+      }
+
+      function toIsoDate(deDate) {
+        const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec((deDate || "").trim());
+        if (!m) return null;
+        const dt = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        if (dt.getFullYear() !== Number(m[3]) || dt.getMonth() !== Number(m[2]) - 1 || dt.getDate() !== Number(m[1])) return null;
+        return `${m[3]}-${m[2]}-${m[1]}`;
+      }
+
+      function money(cents) {
+        return new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format((cents || 0) / 100);
+      }
+
+      function createId(prefix = "") {
+        if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+          return `${prefix}${globalThis.crypto.randomUUID()}`;
+        }
+        return `${prefix}${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function buildPayload() {
+        return {
+          format: "driving-school-timesheet-backup",
+          version: 4,
+          exportedAt: new Date().toISOString(),
+          userEmail: userEmail || "",
+          storageMode: "gdrive-api",
+          state,
+          profiles: savedProfiles
+        };
+      }
+
+      function applyPayload(raw) {
+        const fresh = createDefaultState();
+        let profiles = {};
+        if (raw && typeof raw === "object") {
+          const src = raw.state && typeof raw.state === "object" ? raw.state : raw;
+          if (Array.isArray(src.entries)) fresh.entries = src.entries;
+          if (src.settings && typeof src.settings === "object") fresh.settings = { ...fresh.settings, ...src.settings };
+          if (src.scheckData && typeof src.scheckData === "object") fresh.scheckData = { ...fresh.scheckData, ...src.scheckData };
+          if (Array.isArray(src.learningAppPurchases)) fresh.learningAppPurchases = src.learningAppPurchases;
+          if (Array.isArray(src.examAttempts)) fresh.examAttempts = src.examAttempts;
+          if (Array.isArray(src.licenses)) fresh.licenses = src.licenses;
+          if (Array.isArray(src.completedTrainings)) fresh.completedTrainings = src.completedTrainings;
+          if (src.helpers && typeof src.helpers === "object") fresh.helpers = { ...fresh.helpers, ...src.helpers };
+          if (raw.profiles && typeof raw.profiles === "object") profiles = raw.profiles;
+        }
+        state = fresh;
+        savedProfiles = profiles;
+      }
+
+      function saveLocalCache() {
+        try {
+          window.localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify({
+            payload: buildPayload(),
+            driveFileId,
+            userEmail
+          }));
+        } catch {
+          // ignorieren wenn Speicher blockiert ist
+        }
+      }
+
+      function loadLocalCache() {
+        try {
+          const raw = window.localStorage.getItem(LOCAL_CACHE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (parsed.payload) applyPayload(parsed.payload);
+          if (parsed.driveFileId) driveFileId = parsed.driveFileId;
+          if (parsed.userEmail) userEmail = parsed.userEmail;
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function hasValidToken() {
+        return Boolean(accessToken) && Date.now() < tokenExpiresAt - 10000;
+      }
+
+      function initTokenClient() {
+        if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.startsWith("DEINE_CLIENT_ID")) {
+          showToast("Bitte zuerst deine echte Google Client-ID oben im Code eintragen.", "error");
+          return null;
+        }
+        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+          showToast("Google-Login-Skript wird noch geladen oder ist blockiert.", "error");
+          return null;
+        }
+        if (!tokenClient) {
+          tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: DRIVE_SCOPE,
+            callback: async (response) => {
+              if (response.error) {
+                showToast(`Google-Login fehlgeschlagen: ${response.error}`, "error");
+                return;
+              }
+              accessToken = response.access_token;
+              tokenExpiresAt = Date.now() + (Number(response.expires_in || 3600) * 1000);
+              await fetchUserProfileEmail();
+              await syncFromGoogleDrive();
+              updateDriveUi();
+              renderAll();
+              showToast("Mit Google Drive verbunden.", "success");
+            }
+          });
+        }
+        return tokenClient;
+      }
+
+      function requestGoogleLogin(promptMode = "") {
+        const client = initTokenClient();
+        if (!client) return;
+        client.requestAccessToken({ prompt: promptMode });
+      }
+
+      async function fetchUserProfileEmail() {
+        if (!hasValidToken()) return;
+        try {
+          const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+            headers: { Authorization: `Bearer ${accessToken}` }
+          });
+          if (res.ok) {
+            const info = await res.json();
+            if (info && info.email) userEmail = info.email;
+          }
+        } catch {
+          // optional
+        }
+      }
+
+      async function findOrCreateDriveFile() {
+        const q = encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and mimeType = 'application/json' and trashed = false`);
+        const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!searchRes.ok) {
+          throw new Error(`Drive-Suche fehlgeschlagen (${searchRes.status})`);
+        }
+        const searchData = await searchRes.json();
+        if (Array.isArray(searchData.files) && searchData.files.length > 0) {
+          driveFileId = searchData.files[0].id;
+          return driveFileId;
+        }
+
+        const metadata = { name: DRIVE_FILE_NAME, mimeType: "application/json" };
+        const boundary = "-------fahrschul_boundary_" + Date.now();
+        const body =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(buildPayload(), null, 2)}\r\n` +
+          `--${boundary}--`;
+
+        const createRes = await fetch("https://www.googleapis.com/drive/v3/files?uploadType=multipart&fields=id,name", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+        if (!createRes.ok) {
+          throw new Error(`Drive-Datei konnte nicht angelegt werden (${createRes.status})`);
+        }
+        const created = await createRes.json();
+        driveFileId = created.id;
+        return driveFileId;
+      }
+
+      async function syncFromGoogleDrive() {
+        if (!hasValidToken()) return;
+        const fileId = await findOrCreateDriveFile();
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) {
+          throw new Error(`Drive-Datei konnte nicht gelesen werden (${res.status})`);
+        }
+        const text = await res.text();
+        if (text && text.trim()) {
+          applyPayload(JSON.parse(text));
+          saveLocalCache();
+        }
+      }
+
+      async function saveToGoogleDrive() {
+        saveLocalCache();
+        if (!hasValidToken()) return;
+        const fileId = driveFileId || await findOrCreateDriveFile();
+        const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`, {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json; charset=UTF-8"
+          },
+          body: JSON.stringify(buildPayload(), null, 2)
+        });
+        if (!res.ok) {
+          throw new Error(`Speichern in Google Drive fehlgeschlagen (${res.status})`);
+        }
+        document.getElementById("drive-file-info").textContent =
+          `Zuletzt in Google Drive gespeichert (${new Date().toLocaleTimeString("de-DE")}) für ${userEmail || "dein Konto"}.`;
+      }
+
+      function scheduleSave() {
+        saveLocalCache();
+        if (!hasValidToken()) return;
+        if (saveTimer) window.clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(async () => {
+          try {
+            await saveToGoogleDrive();
+          } catch (err) {
+            console.error(err);
+            showToast(err.message || "Speichern in Drive fehlgeschlagen.", "error");
+          }
+        }, 300);
+      }
+
+      function updateDriveUi() {
+        const connected = hasValidToken();
+        const dot = document.getElementById("storage-dot");
+        const statusText = document.getElementById("storage-status-text");
+        const banner = document.getElementById("status-banner");
+        const loginBtn = document.getElementById("drive-login-btn");
+        const syncBtn = document.getElementById("drive-sync-btn");
+        const logoutBtn = document.getElementById("drive-logout-btn");
+
+        dot.classList.toggle("connected", connected);
+        syncBtn.classList.toggle("hidden", !connected);
+        logoutBtn.classList.toggle("hidden", !connected);
+
+        if (connected) {
+          statusText.textContent = userEmail ? `Drive: ${userEmail}` : "Google Drive verbunden";
+          banner.classList.add("ok");
+          banner.textContent = `Verbunden mit Google Drive (${userEmail || "eigenes Konto"}). Einträge werden automatisch in „${DRIVE_FILE_NAME}“ gespeichert.`;
+          document.getElementById("drive-file-info").textContent =
+            `Datei: ${DRIVE_FILE_NAME} · Konto: ${userEmail || "angemeldet"}`;
+        } else {
+          statusText.textContent = "Lokaler Zwischenspeicher (nicht verbunden)";
+          banner.classList.remove("ok");
+          banner.textContent = "Nicht mit Google Drive verbunden. Du kannst bereits lokal testen und jederzeit über „Mit Google Drive verbinden“ dein Konto verknüpfen.";
+        }
+      }
+
+      function computeStats() {
+        const completed = state.entries.filter((e) => e.status !== "planned");
+        let theoryDouble = 0;
+        let practicalUnits45 = 0;
+        let specialUnits45 = 0;
+        let lessonCents = 0;
+
+        completed.forEach((e) => {
+          const mins = Number(e.durationMinutes || 45);
+          const u45 = mins / 45;
+          if (e.type === "theory") {
+            theoryDouble += mins / 90;
+          } else if (e.type === "highway" || e.type === "overland" || e.type === "night") {
+            specialUnits45 += u45;
+          } else {
+            practicalUnits45 += u45;
+          }
+          if (e.type !== "theory") {
+            lessonCents += Number(e.priceCents || 0);
+          }
+        });
+
+        const totalSpentCents = Number(state.settings.baseFeeCents || 0) + lessonCents;
+        return { theoryDouble, practicalUnits45, specialUnits45, totalSpentCents };
+      }
+
+      function lessonTypeLabel(t) {
+        return ({
+          theory: "Theorie",
+          practical: "Praktisch",
+          highway: "Sonderfahrt — Autobahn",
+          overland: "Sonderfahrt — Überland",
+          night: "Sonderfahrt — Nacht"
+        })[t] || t;
+      }
+
+      function renderAll() {
+        const stats = computeStats();
+        document.getElementById("total-spent").textContent = money(stats.totalSpentCents);
+        document.getElementById("theory-count").textContent = `${stats.theoryDouble} / 14`;
+        document.getElementById("practical-count").textContent = String(stats.practicalUnits45);
+        document.getElementById("special-count").textContent = String(stats.specialUnits45);
+
+        document.getElementById("training-class").value = state.settings.currentClass || "B";
+        document.getElementById("base-fee").value = ((state.settings.baseFeeCents || 0) / 100).toFixed(2);
+        document.getElementById("practical-price").value = ((state.settings.practicalPriceCents || 6500) / 100).toFixed(2);
+        document.getElementById("special-price").value = ((state.settings.specialPriceCents || 7500) / 100).toFixed(2);
+
+        const typeVal = document.getElementById("lesson-type").value;
+        const durMin = Number(document.getElementById("lesson-duration").value || 45);
+        const isSpecial = typeVal === "highway" || typeVal === "overland" || typeVal === "night";
+        const unitCents = isSpecial ? state.settings.specialPriceCents : state.settings.practicalPriceCents;
+        document.getElementById("lesson-price-preview").textContent =
+          typeVal === "theory" ? "Theorie: 0,00 € Zusatzkosten" : `Voraussichtliche Kosten: ${money((unitCents * durMin) / 45)}`;
+
+        const tbody = document.getElementById("lesson-list");
+        if (!state.entries.length) {
+          tbody.innerHTML = '<tr><td colspan="6"><div class="empty">Noch keine Fahrstunden eingetragen.</div></td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = state.entries.map((e) => `
+          <tr>
+            <td><strong>${toGermanDate(e.date)}</strong> ${e.startTime ? `(${e.startTime})` : ""}</td>
+            <td>
+              <strong>${lessonTypeLabel(e.type)}</strong>
+              ${e.location ? ` · ${e.location}` : ""}
+              ${e.vehicle ? ` · ${e.vehicle}` : ""}
+              ${e.notes ? `<div class="table-note">${e.notes}</div>` : ""}
+            </td>
+            <td>${e.durationMinutes} Min.</td>
+            <td>${e.status === "planned" ? "Geplant" : "Stattgefunden"}</td>
+            <td>${money(e.priceCents || 0)}</td>
+            <td><button type="button" class="button button-danger" data-del="${e.id}">Löschen</button></td>
+          </tr>
+        `).join("");
+      }
+
+      function exportPdf() {
+        const JsPdf = window.jspdf && window.jspdf.jsPDF;
+        if (!JsPdf) {
+          showToast("PDF-Bibliothek nicht geladen.", "error");
+          return;
+        }
+        const doc = new JsPdf();
+        const stats = computeStats();
+        doc.text(`Fahrschul-Fahrtenbuch — Klasse ${state.settings.currentClass || "B"}`, 14, 18);
+        doc.autoTable({
+          startY: 26,
+          head: [["Kennzahl", "Wert"]],
+          body: [
+            ["Ausgegeben", money(stats.totalSpentCents)],
+            ["Theorie (90 Min.)", `${stats.theoryDouble} / 14`],
+            ["Praktisch (45 Min.)", String(stats.practicalUnits45)],
+            ["Sonderfahrten (45 Min.)", String(stats.specialUnits45)]
+          ]
+        });
+        doc.save(`fahrtenbuch-${todayLocal()}.pdf`);
+      }
+
+      function initEvents() {
+        document.querySelectorAll('[role="tab"]').forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll('[role="tab"]').forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+            document.querySelectorAll('[role="tabpanel"]').forEach((p) => {
+              p.hidden = p.getAttribute("aria-labelledby") !== btn.id;
+            });
+          });
+        });
+
+        document.getElementById("drive-login-btn").addEventListener("click", () => requestGoogleLogin("select_account"));
+        document.getElementById("drive-sync-btn").addEventListener("click", async () => {
+          try {
+            await saveToGoogleDrive();
+            showToast("Mit Google Drive synchronisiert.", "success");
+          } catch (err) {
+            showToast(err.message || "Synchronisation fehlgeschlagen.", "error");
+          }
+        });
+
+        document.getElementById("drive-logout-btn").addEventListener("click", () => {
+          if (accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+            window.google.accounts.oauth2.revoke(accessToken, () => {});
+          }
+          accessToken = "";
+          tokenExpiresAt = 0;
+          updateDriveUi();
+          showToast("Google-Drive-Sitzung getrennt.", "info");
+        });
+
+        document.getElementById("header-pdf-btn").addEventListener("click", exportPdf);
+
+        ["lesson-type", "lesson-duration"].forEach((id) => {
+          document.getElementById(id).addEventListener("change", renderAll);
+        });
+
+        document.getElementById("lesson-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const isoDate = toIsoDate(document.getElementById("lesson-date").value);
+          if (!isoDate) {
+            showToast("Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.", "error");
+            return;
+          }
+          const type = document.getElementById("lesson-type").value;
+          const durationMinutes = Number(document.getElementById("lesson-duration").value || 45);
+          const isSpecial = type === "highway" || type === "overland" || type === "night";
+          const unitCents = isSpecial ? state.settings.specialPriceCents : state.settings.practicalPriceCents;
+          const priceCents = type === "theory" ? 0 : Math.round((unitCents * durationMinutes) / 45);
+
+          state.entries.unshift({
+            id: createId("les-"),
+            date: isoDate,
+            startTime: document.getElementById("lesson-time").value.trim(),
+            type,
+            trainingClass: state.settings.currentClass || "B",
+            durationMinutes,
+            location: document.getElementById("lesson-location").value.trim(),
+            vehicle: document.getElementById("lesson-vehicle").value.trim(),
+            notes: document.getElementById("lesson-notes").value.trim(),
+            status: isoDate > todayLocal() ? "planned" : "completed",
+            priceCents
+          });
+
+          document.getElementById("lesson-notes").value = "";
+          scheduleSave();
+          renderAll();
+          showToast("Fahrstunde gespeichert.", "success");
+        });
+
+        document.getElementById("lesson-list").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-del]");
+          if (!btn) return;
+          state.entries = state.entries.filter((x) => x.id !== btn.dataset.del);
+          scheduleSave();
+          renderAll();
+          showToast("Eintrag gelöscht.", "success");
+        });
+
+        document.getElementById("settings-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          state.settings.currentClass = document.getElementById("training-class").value;
+          state.settings.baseFeeCents = Math.round(Math.max(0, Number(document.getElementById("base-fee").value || 0)) * 100);
+          state.settings.practicalPriceCents = Math.round(Math.max(0, Number(document.getElementById("practical-price").value || 0)) * 100);
+          state.settings.specialPriceCents = Math.round(Math.max(0, Number(document.getElementById("special-price").value || 0)) * 100);
+          scheduleSave();
+          renderAll();
+          showToast("Einstellungen gespeichert.", "success");
+        });
+
+        document.getElementById("export-json-btn").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(buildPayload(), null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = DRIVE_FILE_NAME;
+          document.body.append(a);
+          a.click();
+          a.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+
+        const fileInput = document.getElementById("backup-file-input");
+        document.getElementById("import-json-btn").addEventListener("click", () => fileInput.click());
+        fileInput.addEventListener("change", async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            applyPayload(JSON.parse(await f.text()));
+            scheduleSave();
+            renderAll();
+            showToast("JSON importiert.", "success");
+          } catch {
+            showToast("Ungültige JSON-Datei.", "error");
+          } finally {
+            fileInput.value = "";
+          }
+        });
+
+        document.getElementById("reset-btn").addEventListener("click", () => {
+          state = createDefaultState();
+          savedProfiles = {};
+          saveLocalCache();
+          renderAll();
+          showToast("Lokale Daten geleert.", "success");
+        });
+      }
+
+      document.getElementById("lesson-date").value = toGermanDate(todayLocal());
+      loadLocalCache();
+      initEvents();
+      updateDriveUi();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
